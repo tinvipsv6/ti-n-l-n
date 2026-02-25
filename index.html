@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tiến Lên Miền Nam</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&display=swap');
+  :root {
+    --bg:#0a1628;--felt:#1a4a2e;--felt2:#1d5233;--gold:#c9a84c;--gold2:#e8c46a;
+    --card-w:70px;--card-h:105px;--shadow:0 8px 32px rgba(0,0,0,0.6);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Crimson Pro',serif;background:var(--bg);min-height:100vh;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+  #table{width:1000px;height:700px;background:radial-gradient(ellipse at center,var(--felt2) 0%,var(--felt) 60%,#122e1e 100%);border-radius:120px;border:12px solid #5a3a10;box-shadow:0 0 0 4px #2a1a05,0 0 80px rgba(0,0,0,0.8),inset 0 0 60px rgba(0,0,0,0.4);position:relative;overflow:hidden;}
+  #table::before{content:'';position:absolute;inset:20px;border:1px solid rgba(201,168,76,0.2);border-radius:100px;pointer-events:none;}
+  #title{font-family:'Playfair Display',serif;font-size:22px;font-weight:900;color:var(--gold);text-align:center;letter-spacing:4px;text-transform:uppercase;text-shadow:0 0 20px rgba(201,168,76,0.5);position:absolute;top:16px;left:50%;transform:translateX(-50%);white-space:nowrap;}
+  .ai-player{position:absolute;display:flex;flex-direction:column;align-items:center;gap:6px;}
+  .player-name{font-family:'Playfair Display',serif;font-size:13px;color:var(--gold2);letter-spacing:2px;background:rgba(0,0,0,0.4);padding:3px 12px;border-radius:20px;border:1px solid rgba(201,168,76,0.3);}
+  .player-name.active-player{background:rgba(201,168,76,0.2);border-color:var(--gold);box-shadow:0 0 12px rgba(201,168,76,0.4);animation:pulse-gold 1s infinite alternate;}
+  @keyframes pulse-gold{from{box-shadow:0 0 8px rgba(201,168,76,0.3);}to{box-shadow:0 0 20px rgba(201,168,76,0.7);}}
+  .card-count{font-size:11px;color:rgba(255,255,255,0.5);}
+  .ai-hand{display:flex;}
+  .ai-card-back{width:38px;height:55px;background:linear-gradient(135deg,#1a1a6e 0%,#2d2d9e 50%,#1a1a6e 100%);border:1.5px solid rgba(255,255,255,0.2);border-radius:5px;margin:0 -6px;box-shadow:1px 2px 4px rgba(0,0,0,0.5);position:relative;overflow:hidden;}
+  .ai-card-back::after{content:'';position:absolute;inset:3px;border:1px solid rgba(255,255,255,0.15);border-radius:3px;background:repeating-linear-gradient(45deg,transparent,transparent 3px,rgba(255,255,255,0.03) 3px,rgba(255,255,255,0.03) 6px);}
+  #ai-top{top:55px;left:50%;transform:translateX(-50%);align-items:center;}
+  #ai-top .ai-hand{flex-direction:row;}
+  #ai-left{top:50%;left:40px;transform:translateY(-50%);}
+  #ai-left .ai-hand{flex-direction:column;}
+  #ai-left .ai-card-back{width:55px;height:38px;margin:-6px 0;}
+  #ai-right{top:50%;right:40px;transform:translateY(-50%);align-items:flex-end;}
+  #ai-right .ai-hand{flex-direction:column;}
+  #ai-right .ai-card-back{width:55px;height:38px;margin:-6px 0;}
+  #play-area{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:380px;height:200px;background:rgba(0,0,0,0.2);border-radius:20px;border:1px dashed rgba(201,168,76,0.2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;}
+  #played-cards{display:flex;justify-content:center;align-items:center;min-height:110px;flex-wrap:wrap;}
+  #game-message{font-family:'Playfair Display',serif;font-size:14px;color:rgba(255,255,255,0.7);letter-spacing:2px;min-height:20px;text-align:center;}
+  #game-message.win{color:var(--gold);font-size:16px;}
+  #game-message.info{color:#7ec8a0;}
+  #player-area{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;}
+  #player-hand{display:flex;justify-content:center;padding:10px 0 0;}
+  .card{width:var(--card-w);height:var(--card-h);background:#fff;border:1.5px solid #ddd;border-radius:8px;box-shadow:var(--shadow);cursor:pointer;position:relative;margin:0 -10px;transition:transform 0.15s,margin 0.15s,box-shadow 0.15s;user-select:none;display:flex;align-items:center;justify-content:center;}
+  .card:hover{transform:translateY(-20px) scale(1.05);z-index:10;margin:0 -6px;box-shadow:0 16px 40px rgba(0,0,0,0.8);}
+  .card.selected{transform:translateY(-30px);box-shadow:0 0 20px rgba(201,168,76,0.8),0 16px 40px rgba(0,0,0,0.6);border-color:var(--gold);z-index:5;margin:0 -8px;}
+  .card.selected:hover{transform:translateY(-35px) scale(1.05);}
+  .card-inner{display:flex;flex-direction:column;width:100%;height:100%;padding:4px;}
+  .card-rank{font-size:16px;font-weight:700;line-height:1;}
+  .card-suit{font-size:12px;line-height:1;}
+  .card-center{font-size:28px;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);}
+  .card.red .card-rank,.card.red .card-suit,.card.red .card-center{color:#cc2200;}
+  .card.black .card-rank,.card.black .card-suit,.card.black .card-center{color:#111;}
+  .card-bottom{position:absolute;bottom:4px;right:4px;transform:rotate(180deg);display:flex;flex-direction:column;align-items:flex-start;}
+  .played-card{width:55px;height:80px;background:#fff;border:1px solid #ccc;border-radius:6px;position:relative;margin:0 -5px;box-shadow:2px 4px 12px rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;animation:deal-in 0.3s ease;}
+  @keyframes deal-in{from{transform:translateY(-30px) scale(0.8);opacity:0;}to{transform:translateY(0) scale(1);opacity:1;}}
+  .played-card .card-rank{font-size:12px;font-weight:700;}
+  .played-card .card-suit{font-size:9px;}
+  .played-card .card-center{font-size:20px;}
+  .played-card .card-inner{padding:3px;}
+  #btn-row{display:flex;gap:10px;}
+  .btn{font-family:'Playfair Display',serif;font-size:13px;letter-spacing:2px;padding:8px 24px;border:none;border-radius:30px;cursor:pointer;transition:all 0.2s;text-transform:uppercase;}
+  .btn-play{background:linear-gradient(135deg,var(--gold) 0%,#a87c30 100%);color:#1a0a00;font-weight:700;box-shadow:0 4px 16px rgba(201,168,76,0.4);}
+  .btn-play:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 8px 24px rgba(201,168,76,0.6);}
+  .btn-play:disabled{opacity:0.4;cursor:not-allowed;}
+  .btn-pass{background:rgba(255,255,255,0.1);color:rgba(255,255,255,0.7);border:1px solid rgba(255,255,255,0.2);}
+  .btn-pass:hover:not(:disabled){background:rgba(255,255,255,0.2);color:#fff;}
+  .btn-pass:disabled{opacity:0.3;cursor:not-allowed;}
+  .btn-new{background:linear-gradient(135deg,#2d7a4e 0%,#1a4a2e 100%);color:#7ec8a0;border:1px solid #3a8a5e;}
+  .btn-new:hover{background:linear-gradient(135deg,#3a8a5e 0%,#2d7a4e 100%);transform:translateY(-2px);}
+  #overlay{position:absolute;inset:0;background:rgba(0,0,0,0.75);border-radius:110px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;z-index:100;backdrop-filter:blur(4px);}
+  #overlay h2{font-family:'Playfair Display',serif;font-size:36px;color:var(--gold2);text-shadow:0 0 30px rgba(201,168,76,0.8);letter-spacing:4px;animation:float 2s ease-in-out infinite;}
+  @keyframes float{0%,100%{transform:translateY(0);}50%{transform:translateY(-10px);}}
+  #overlay p{font-size:16px;color:rgba(255,255,255,0.7);letter-spacing:2px;text-align:center;padding:0 20px;}
+  #scores{position:absolute;top:16px;right:20px;display:flex;flex-direction:column;gap:4px;align-items:flex-end;}
+  .score-item{font-size:12px;color:rgba(255,255,255,0.5);letter-spacing:1px;}
+  #turn-ind{position:absolute;top:16px;left:20px;font-size:12px;color:rgba(255,255,255,0.4);letter-spacing:1px;}
+</style>
+</head>
+<body>
+<div id="table">
+  <div id="title">✦ TIẾN LÊN MIỀN NAM ✦</div>
+  <div id="turn-ind">Lượt: —</div>
+  <div id="scores"></div>
+  <div class="ai-player" id="ai-top">
+    <div class="player-name" id="name-ai1">Tây</div>
+    <div class="ai-hand" id="hand-ai1"></div>
+    <div class="card-count" id="count-ai1">13 bài</div>
+  </div>
+  <div class="ai-player" id="ai-left">
+    <div class="player-name" id="name-ai2">Bắc</div>
+    <div class="ai-hand" id="hand-ai2"></div>
+    <div class="card-count" id="count-ai2">13 bài</div>
+  </div>
+  <div class="ai-player" id="ai-right">
+    <div class="player-name" id="name-ai3">Đông</div>
+    <div class="ai-hand" id="hand-ai3"></div>
+    <div class="card-count" id="count-ai3">13 bài</div>
+  </div>
+  <div id="play-area">
+    <div id="played-cards"></div>
+    <div id="game-message">Bắt đầu ván bài mới!</div>
+  </div>
+  <div id="player-area">
+    <div id="btn-row">
+      <button class="btn btn-play" id="btn-play" onclick="playCards()">Đánh Bài</button>
+      <button class="btn btn-pass" id="btn-pass" onclick="pass()">Bỏ Lượt</button>
+      <button class="btn btn-new" onclick="newGame()">Ván Mới</button>
+    </div>
+    <div id="player-hand"></div>
+    <div class="player-name" id="name-player" style="margin-top:4px;">Nam (Bạn)</div>
+  </div>
+  <div id="overlay">
+    <h2>♠ TIẾN LÊN ♠</h2>
+    <p>Game bài dân gian Miền Nam<br><small style="opacity:0.6">Đánh bại 3 đối thủ AI • Hết bài trước là thắng</small></p>
+    <button class="btn btn-play" style="font-size:16px;padding:12px 40px;" onclick="startGame()">Bắt Đầu Chơi</button>
+  </div>
+</div>
+
+<script>
+const SUITS=['♠','♣','♦','♥'];
+const RANKS=['3','4','5','6','7','8','9','10','J','Q','K','A','2'];
+const SUIT_ORDER={'♠':0,'♣':1,'♦':2,'♥':3};
+const RANK_ORDER={'3':0,'4':1,'5':2,'6':3,'7':4,'8':5,'9':6,'10':7,'J':8,'Q':9,'K':10,'A':11,'2':12};
+const PLAYER=0,AI1=1,AI2=2,AI3=3;
+const PNAMES=['Nam (Bạn)','Tây','Bắc','Đông'];
+
+let hands=[[],[],[],[]],currentPlayer=0;
+let lastPlay=null,lastPlayer=-1,passCount=0;
+let selectedCards=[],scores=[0,0,0,0];
+let gameOver=false,aiTmo=null;
+
+function createDeck(){
+  let d=[];
+  for(let r of RANKS)for(let s of SUITS)d.push({rank:r,suit:s});
+  return d;
+}
+function shuffle(a){
+  for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+function cv(c){return RANK_ORDER[c.rank]*4+SUIT_ORDER[c.suit];}
+function sortH(h){h.sort((a,b)=>cv(a)-cv(b));}
+
+function startGame(){
+  document.getElementById('overlay').style.display='none';
+  newGame();
+}
+
+function newGame(){
+  if(aiTmo){clearTimeout(aiTmo);aiTmo=null;}
+  let deck=shuffle(createDeck());
+  hands=[[],[],[],[]];
+  for(let i=0;i<52;i++)hands[i%4].push(deck[i]);
+  hands.forEach(h=>sortH(h));
+  selectedCards=[];lastPlay=null;lastPlayer=-1;passCount=0;gameOver=false;
+  currentPlayer=0;
+  for(let p=0;p<4;p++){if(hands[p].find(c=>c.rank==='3'&&c.suit==='♠')){currentPlayer=p;break;}}
+  render();
+  updateMsg(`Lượt đầu: ${PNAMES[currentPlayer]}. Phải đánh có 3♠!`,'info');
+  if(currentPlayer!==PLAYER)aiTmo=setTimeout(()=>aiTurn(),1200);
+}
+
+function getType(cards){
+  if(!cards||cards.length===0)return null;
+  const n=cards.length;
+  const s=[...cards].sort((a,b)=>cv(a)-cv(b));
+  if(n===1)return{type:'single',value:cv(s[0])};
+  if(n===2){
+    if(s[0].rank===s[1].rank)return{type:'pair',value:cv(s[1])};
+    return null;
+  }
+  if(n===3){
+    if(s[0].rank===s[1].rank&&s[1].rank===s[2].rank)return{type:'triple',value:cv(s[2])};
+    if(isStraight(s)&&s[2].rank!=='2')return{type:'straight',len:3,value:cv(s[2])};
+    return null;
+  }
+  if(n===4){
+    if(s[0].rank===s[1].rank&&s[1].rank===s[2].rank&&s[2].rank===s[3].rank)return{type:'four',value:cv(s[3])};
+    if(s[0].rank===s[1].rank&&s[2].rank===s[3].rank)return{type:'two-pairs',value:cv(s[3])};
+    if(isStraight(s)&&s[3].rank!=='2')return{type:'straight',len:4,value:cv(s[3])};
+    return null;
+  }
+  if(n>=3&&isStraight(s)&&s.every(c=>c.rank!=='2'))return{type:'straight',len:n,value:cv(s[n-1])};
+  if(n%2===0&&n>=6){
+    let pairs=[];let ok=true;
+    for(let i=0;i<n;i+=2){if(s[i].rank!==s[i+1].rank){ok=false;break;}pairs.push(s[i].rank);}
+    if(ok){
+      let ok2=true;
+      for(let i=1;i<pairs.length;i++){if(RANK_ORDER[pairs[i]]!==RANK_ORDER[pairs[i-1]]+1){ok2=false;break;}}
+      if(ok2&&!pairs.includes('2'))return{type:'cpairs',count:n/2,value:cv(s[n-1])};
+    }
+  }
+  return null;
+}
+
+function isStraight(s){
+  for(let i=1;i<s.length;i++){if(RANK_ORDER[s[i].rank]!==RANK_ORDER[s[i-1].rank]+1)return false;}
+  return true;
+}
+
+function canBeat(p,last){
+  if(!last)return p!==null;
+  if(p.type==='four'){
+    if(last.type==='single'&&RANK_ORDER[last.value>=RANK_ORDER['2']*4])return true; // simplified
+    if(last.type==='single'&&last.value>=cv({rank:'2',suit:'♠'}))return true;
+    if(last.type==='four')return p.value>last.value;
+    return false;
+  }
+  if(p.type==='cpairs'){
+    if(last.type==='single'&&last.value>=cv({rank:'2',suit:'♠'}))return true;
+    if(last.type==='pair'&&p.count>=3&&last.value>=cv({rank:'2',suit:'♠'}))return true;
+    if(last.type==='cpairs'&&p.count===last.count)return p.value>last.value;
+    return false;
+  }
+  if(p.type!==last.type)return false;
+  if(p.type==='straight')return p.len===last.len&&p.value>last.value;
+  return p.value>last.value;
+}
+
+function toggleCard(idx){
+  if(currentPlayer!==PLAYER||gameOver)return;
+  const i=selectedCards.indexOf(idx);
+  if(i===-1)selectedCards.push(idx);else selectedCards.splice(i,1);
+  render();
+}
+
+function playCards(){
+  if(currentPlayer!==PLAYER||gameOver)return;
+  if(selectedCards.length===0){updateMsg('Chọn bài để đánh!');return;}
+  const toPlay=selectedCards.map(i=>hands[PLAYER][i]);
+  const pt=getType(toPlay);
+  if(!pt){updateMsg('Bộ bài không hợp lệ!');return;}
+  if(lastPlay===null&&passCount===0){
+    if(!toPlay.find(c=>c.rank==='3'&&c.suit==='♠')){updateMsg('Lượt đầu phải có 3♠!');return;}
+  }
+  if(lastPlay!==null&&!canBeat(pt,lastPlay)){updateMsg('Bài không đủ mạnh!');return;}
+  doPlay(PLAYER,toPlay,pt);
+}
+
+function pass(){
+  if(currentPlayer!==PLAYER||gameOver||lastPlay===null)return;
+  doPass(PLAYER);
+}
+
+function doPlay(player,cards,ht){
+  const keys=cards.map(c=>c.rank+c.suit);
+  hands[player]=hands[player].filter(c=>!keys.includes(c.rank+c.suit));
+  lastPlay=ht;lastPlayer=player;passCount=0;selectedCards=[];
+  renderPlayed(cards);
+  updateMsg(`${PNAMES[player]} đánh ${tdesc(ht)}`,'info');
+  if(hands[player].length===0){endGame(player);return;}
+  nextP();render();
+  if(currentPlayer!==PLAYER&&!gameOver)aiTmo=setTimeout(()=>aiTurn(),900);
+}
+
+function doPass(player){
+  passCount++;
+  updateMsg(`${PNAMES[player]} bỏ lượt...`);
+  if(passCount>=3){
+    passCount=0;lastPlay=null;currentPlayer=lastPlayer;
+    updateMsg(`${PNAMES[lastPlayer]} thắng vòng. Bắt đầu lại!`,'info');
+    renderPlayed([]);render();
+    if(currentPlayer!==PLAYER&&!gameOver)aiTmo=setTimeout(()=>aiTurn(),1200);
+    return;
+  }
+  nextP();render();
+  if(currentPlayer!==PLAYER&&!gameOver)aiTmo=setTimeout(()=>aiTurn(),700);
+}
+
+function nextP(){currentPlayer=(currentPlayer+1)%4;}
+
+function endGame(winner){
+  gameOver=true;scores[winner]++;
+  updateMsg(winner===PLAYER?'🎉 Bạn thắng! Tiến Lên!':PNAMES[winner]+' thắng ván này!','win');
+  render();
+  setTimeout(()=>{
+    const ov=document.getElementById('overlay');
+    ov.style.display='flex';
+    ov.querySelector('h2').textContent=winner===PLAYER?'🏆 BẠN THẮNG!':PNAMES[winner]+' Thắng!';
+    ov.querySelector('p').textContent='Điểm: '+scores.map((s,i)=>PNAMES[i]+': '+s+'đ').join(' | ');
+    const btn=ov.querySelector('button');
+    btn.textContent='Ván Mới';
+    btn.onclick=()=>{ov.style.display='none';newGame();};
+  },1500);
+}
+
+function tdesc(t){
+  const m={'single':'đơn','pair':'đôi','triple':'ba lá','four':'tứ quý 💥','straight':`sảnh ${t.len} lá`,'two-pairs':'đôi đôi','cpairs':`${t.count} đôi thông`};
+  return m[t.type]||t.type;
+}
+
+function render(){
+  const ph=document.getElementById('player-hand');
+  ph.innerHTML=hands[PLAYER].map((c,i)=>{
+    const isR=c.suit==='♥'||c.suit==='♦';
+    const sel=selectedCards.includes(i)?' selected':'';
+    return `<div class="card${sel} ${isR?'red':'black'}" onclick="toggleCard(${i})">
+      <div class="card-inner"><div class="card-rank">${c.rank}</div><div class="card-suit">${c.suit}</div></div>
+      <div class="card-center">${c.suit}</div>
+      <div class="card-bottom"><div class="card-rank">${c.rank}</div><div class="card-suit">${c.suit}</div></div>
+    </div>`;
+  }).join('');
+  for(let ai=1;ai<=3;ai++){
+    const n=hands[ai].length;
+    document.getElementById('hand-ai'+ai).innerHTML=Array(n).fill('<div class="ai-card-back"></div>').join('');
+    document.getElementById('count-ai'+ai).textContent=n+' bài';
+  }
+  for(let p=0;p<4;p++){
+    const el=p===0?document.getElementById('name-player'):document.getElementById('name-ai'+p);
+    if(el)el.className='player-name'+(p===currentPlayer&&!gameOver?' active-player':'');
+  }
+  document.getElementById('scores').innerHTML=scores.map((s,i)=>`<div class="score-item">${PNAMES[i]}: ${s}đ</div>`).join('');
+  document.getElementById('turn-ind').textContent='Lượt: '+PNAMES[currentPlayer];
+  const ipt=currentPlayer===PLAYER&&!gameOver;
+  document.getElementById('btn-play').disabled=!ipt;
+  document.getElementById('btn-pass').disabled=!ipt||lastPlay===null;
+}
+
+function renderPlayed(cards){
+  const el=document.getElementById('played-cards');
+  if(!cards||cards.length===0){el.innerHTML='';return;}
+  el.innerHTML=cards.map(c=>{
+    const isR=c.suit==='♥'||c.suit==='♦';
+    return `<div class="played-card ${isR?'red':'black'}">
+      <div class="card-inner"><div class="card-rank">${c.rank}</div><div class="card-suit">${c.suit}</div></div>
+      <div class="card-center">${c.suit}</div>
+      <div class="card-bottom"><div class="card-rank">${c.rank}</div><div class="card-suit">${c.suit}</div></div>
+    </div>`;
+  }).join('');
+}
+
+function updateMsg(msg,type=''){
+  const el=document.getElementById('game-message');
+  el.textContent=msg;el.className=type;
+}
+
+// ===== AI =====
+function grpByRank(hand){
+  const g={};
+  for(let c of hand){if(!g[c.rank])g[c.rank]=[];g[c.rank].push(c);}
+  for(let r in g)g[r].sort((a,b)=>SUIT_ORDER[a.suit]-SUIT_ORDER[b.suit]);
+  return g;
+}
+
+function aiTurn(){
+  if(gameOver||currentPlayer===PLAYER)return;
+  const ai=currentPlayer,hand=hands[ai];
+  const played=findPlay(hand,lastPlay);
+  if(played)doPlay(ai,played,getType(played));
+  else doPass(ai);
+}
+
+function findPlay(hand,last){
+  if(!last)return[hand[0]]; // play lowest
+  const t=last.type;
+  if(t==='single')return fSingle(hand,last);
+  if(t==='pair')return fPair(hand,last);
+  if(t==='triple')return fTriple(hand,last);
+  if(t==='straight')return fStraight(hand,last);
+  if(t==='two-pairs')return fTwoPairs(hand,last);
+  if(t==='four')return fFour(hand,last);
+  if(t==='cpairs')return fCPairs(hand,last);
+  return null;
+}
+
+function fSingle(hand,last){
+  const non2=hand.filter(c=>c.rank!=='2'&&cv(c)>last.value);
+  if(non2.length)return[non2[0]];
+  const tw=hand.filter(c=>c.rank==='2'&&cv(c)>last.value);
+  if(tw.length)return[tw[0]];
+  return null;
+}
+
+function fPair(hand,last){
+  const g=grpByRank(hand);
+  for(let r of RANKS){
+    if(g[r]&&g[r].length>=2){
+      const p=[g[r][g[r].length-2],g[r][g[r].length-1]];
+      const t=getType(p);if(t&&canBeat(t,last))return p;
+    }
+  }
+  return null;
+}
+
+function fTriple(hand,last){
+  const g=grpByRank(hand);
+  for(let r of RANKS){
+    if(g[r]&&g[r].length>=3){
+      const p=g[r].slice(-3);const t=getType(p);if(t&&canBeat(t,last))return p;
+    }
+  }
+  return null;
+}
+
+function fFour(hand,last){
+  const g=grpByRank(hand);
+  for(let r of RANKS){
+    if(g[r]&&g[r].length===4){const t=getType(g[r]);if(t&&canBeat(t,last))return g[r];}
+  }
+  return null;
+}
+
+function fStraight(hand,last){
+  const len=last.len;
+  const non2=hand.filter(c=>c.rank!=='2');
+  for(let s=0;s<=non2.length-len;s++){
+    const attempt=[non2[s]];let prev=non2[s];let ok=true;
+    for(let k=1;k<len;k++){
+      let found=null;
+      for(let j=s+k;j<non2.length;j++){
+        if(RANK_ORDER[non2[j].rank]===RANK_ORDER[prev.rank]+1){found=non2[j];break;}
+      }
+      if(!found){ok=false;break;}
+      attempt.push(found);prev=found;
+    }
+    if(ok&&attempt.length===len){const t=getType(attempt);if(t&&canBeat(t,last))return attempt;}
+  }
+  return null;
+}
+
+function allPairs(hand){
+  const g=grpByRank(hand);let pairs=[];
+  for(let r of RANKS){if(g[r]&&g[r].length>=2)pairs.push([g[r][g[r].length-2],g[r][g[r].length-1]]);}
+  return pairs;
+}
+
+function fTwoPairs(hand,last){
+  const pairs=allPairs(hand);
+  for(let i=0;i<pairs.length-1;i++)for(let j=i+1;j<pairs.length;j++){
+    const c=[...pairs[i],...pairs[j]];const t=getType(c);if(t&&canBeat(t,last))return c;
+  }
+  return null;
+}
+
+function fCPairs(hand,last){
+  const count=last.count,pairs=allPairs(hand);
+  for(let i=0;i<=pairs.length-count;i++){
+    let ok=true;
+    for(let k=1;k<count;k++){if(RANK_ORDER[pairs[i+k][0].rank]!==RANK_ORDER[pairs[i+k-1][0].rank]+1){ok=false;break;}}
+    if(ok){const c=pairs.slice(i,i+count).flat();const t=getType(c);if(t&&canBeat(t,last))return c;}
+  }
+  return null;
+}
+
+render();
+</script>
+</body>
+</html>
